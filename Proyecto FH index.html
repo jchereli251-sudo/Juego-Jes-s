@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Memorama Jesús Y Los Apostoles</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(to right, #4facfe, #00f2fe);
+    text-align: center;
+    color: white;
+}
+
+h1 { margin-top: 20px; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(6, 110px);
+    gap: 12px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.card {
+    width: 110px;
+    height: 130px;
+    background: #00c9a7;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.card img {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 5px;
+}
+
+.flipped {
+    background: white;
+    color: black;
+}
+
+.stats {
+    margin-top: 10px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>🧠 Memorama Jesús y sus Apostoles</h1>
+
+<div class="stats">
+<p>⭐ Puntos: <span id="puntos">0</span></p>
+<p>⏱️ Tiempo: <span id="tiempo">0</span>s</p>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+
+// sonidos hechos con tono (para que SI funcionen)
+function sonidoCorrecto(){
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    let tipo = Math.random() < 0.5 ? 1 : 2;
+
+    if(tipo === 1){
+        // sonido feliz corto
+        let osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(700, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+    } else {
+        // sonido tipo "ding ding"
+        let osc1 = ctx.createOscillator();
+        let osc2 = ctx.createOscillator();
+
+        osc1.frequency.setValueAtTime(600, ctx.currentTime);
+        osc2.frequency.setValueAtTime(900, ctx.currentTime + 0.1);
+
+        osc1.connect(ctx.destination);
+        osc2.connect(ctx.destination);
+
+        osc1.start();
+        osc1.stop(ctx.currentTime + 0.1);
+
+        osc2.start(ctx.currentTime + 0.1);
+        osc2.stop(ctx.currentTime + 0.25);
+    }
+}
+
+function sonidoIncorrecto(){
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    let tipo = Math.random() < 0.5 ? 1 : 2;
+
+    if(tipo === 1){
+        // sonido grave triste
+        let osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+    } else {
+        // sonido tipo "boing raro"
+        let osc = ctx.createOscillator();
+        osc.type = "square";
+
+        osc.frequency.setValueAtTime(300, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.3);
+
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+    }
+}
+
+let cartas = [
+    { id:1, texto:"Apóstoles", img:"https://cdn-icons-png.flaticon.com/512/3135/3135715.png" },
+    { id:1, texto:"Los eligió", img:"https://cdn-icons-png.flaticon.com/512/190/190411.png" },
+
+    { id:2, texto:"Mujeres", img:"https://cdn-icons-png.flaticon.com/512/1946/1946429.png" },
+    { id:2, texto:"Las respetaba", img:"https://cdn-icons-png.flaticon.com/512/1077/1077114.png" },
+
+    { id:3, texto:"Enfermos", img:"https://cdn-icons-png.flaticon.com/512/2965/2965567.png" },
+    { id:3, texto:"Los sanaba", img:"https://cdn-icons-png.flaticon.com/512/1484/1484846.png" },
+
+    { id:4, texto:"Extranjeros", img:"https://cdn-icons-png.flaticon.com/512/197/197484.png" },
+    { id:4, texto:"Los ayudaba", img:"https://cdn-icons-png.flaticon.com/512/929/929426.png" },
+
+    { id:5, texto:"Niños", img:"https://cdn-icons-png.flaticon.com/512/1946/1946423.png" },
+    { id:5, texto:"Los bendecía", img:"https://cdn-icons-png.flaticon.com/512/2913/2913465.png" },
+
+    { id:6, texto:"Pobres", img:"https://cdn-icons-png.flaticon.com/512/3064/3064197.png" },
+    { id:6, texto:"Los ayudaba", img:"https://cdn-icons-png.flaticon.com/512/929/929426.png" },
+
+    { id:7, texto:"Pecadores", img:"https://cdn-icons-png.flaticon.com/512/4140/4140048.png" },
+    { id:7, texto:"Los perdonaba", img:"https://cdn-icons-png.flaticon.com/512/190/190406.png" },
+
+    { id:8, texto:"Fariseos", img:"https://cdn-icons-png.flaticon.com/512/3048/3048127.png" },
+    { id:8, texto:"Los confrontaba", img:"https://cdn-icons-png.flaticon.com/512/1828/1828843.png" },
+
+    // NUEVA PAREJA (2 cartas extra)
+    { id:9, texto:"Publicanos", img:"https://cdn-icons-png.flaticon.com/512/3135/3135789.png" },
+    { id:9, texto:"Los aceptaba", img:"https://cdn-icons-png.flaticon.com/512/190/190422.png" }
+];
+
+let seleccionadas = [];
+let puntos = 0;
+let tiempo = 0;
+
+setInterval(()=>{
+    tiempo++;
+    document.getElementById("tiempo").innerText = tiempo;
+},1000);
+
+cartas.sort(()=>0.5 - Math.random());
+
+const grid = document.getElementById("grid");
+
+cartas.forEach((carta)=>{
+    let div = document.createElement("div");
+    div.classList.add("card");
+    div.dataset.id = carta.id;
+    div.dataset.texto = carta.texto;
+    div.dataset.img = carta.img;
+
+    div.innerHTML = "?";
+
+    div.onclick = ()=>voltear(div);
+
+    grid.appendChild(div);
+});
+
+function voltear(carta){
+    if(carta.classList.contains("flipped") || seleccionadas.length===2) return;
+
+    carta.classList.add("flipped");
+    carta.innerHTML = `<img src="${carta.dataset.img}"><div>${carta.dataset.texto}</div>`;
+
+    seleccionadas.push(carta);
+
+    if(seleccionadas.length===2){
+        setTimeout(verificar,700);
+    }
+}
+
+function verificar(){
+    let [c1,c2]=seleccionadas;
+
+    if(c1.dataset.id===c2.dataset.id){
+        puntos+=20;
+        document.getElementById("puntos").innerText=puntos;
+        sonidoCorrecto();
+    }else{
+        c1.classList.remove("flipped");
+        c2.classList.remove("flipped");
+        c1.innerHTML="?";
+        c2.innerHTML="?";
+        sonidoIncorrecto();
+    }
+
+    seleccionadas=[];
+    revisarVictoria();
+}
+
+function revisarVictoria(){
+    let todas=document.querySelectorAll(".flipped");
+
+    if(todas.length===cartas.length){
+        setTimeout(()=>{
+            alert(`🏆 Ganaste!\nPuntos: ${puntos}\nTiempo: ${tiempo}s`);
+            location.reload();
+        },500);
+    }
+}
+
+</script>
+
+</body>
+</html>
